@@ -42,8 +42,8 @@ const Controller_login = async (req, res, next) => {
 
         res.cookie("token", token, {
             httpOnly: true,
-            secure: false,
-            sameSite: "lax",
+            secure: true,
+            sameSite: "none",
             maxAge: 365 * 24 * 60 * 60 * 1000
         });
 
