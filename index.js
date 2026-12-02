@@ -21,8 +21,8 @@ Connection_DB()
 
 const cors = require('cors')
 app.use(cors({
-  // origin: 'https://urben-mart.vercel.app',
-  origin: 'http://localhost:3000',
+  origin: 'https://urben-mart.vercel.app',
+  // origin: 'http://localhost:3000',
   credentials: true
 }))
 
