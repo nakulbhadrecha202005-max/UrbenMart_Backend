@@ -36,4 +36,6 @@ routes.delete('/Delete_Product', Admin_Middleware, (req, res) => {
     res.send("Delete Product");
 });
 
+
+
 module.exports = routes

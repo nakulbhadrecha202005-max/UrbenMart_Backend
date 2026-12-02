@@ -5,19 +5,23 @@ const SuperAdmin_model = require('../admin/SuperAdmin_model')
 const Controller_login = async (req, res, next) => {
     try {
         const { email, password } = req.body;
+
         let account = await userModelDB.findOne({ email });
-        let role = "user";
+        let role = account?.role;
 
         if (!account) {
             account = await SuperAdmin_model.findOne({ email });
-            role = "admin";
+            role = account ? "super_admin" : null;
         }
+
+        console.log("Account:", account);
+        console.log("Role:", role);
 
         if (!account) {
             return res.status(403).json({
                 message: "Email and password was wrong.",
                 status: false
-            })
+            });
         }
 
         const password_check = await bcrypt.compare(password, account.password)
@@ -31,23 +35,25 @@ const Controller_login = async (req, res, next) => {
         const payload = {
             _id: account._id,
             email: account.email,
-            role
-        }
+            role: role
+        };
 
         const token = jwt.sign(payload, "Nakul_Ecommerce");
+
         res.cookie("token", token, {
             httpOnly: true,
             secure: false,
             sameSite: "lax",
             maxAge: 365 * 24 * 60 * 60 * 1000
         });
+
         return res.status(200).json({
             message: "Login successful",
             success: true,
             user: {
                 _id: account._id,
                 email: account.email,
-                role
+                role: role
             }
         });
     } catch (err) {

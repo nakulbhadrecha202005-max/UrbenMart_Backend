@@ -1,34 +1,50 @@
 const Category_Model = require('../Database_Models/Category')
 const Controller_category = async (req, res) => {
   try {
-    const { Categories_name, Brand_Name } = req.body;
-    const GetData = await Category_Model.findOne({ Categories_name, Brand_Name });
-    if (GetData) {
-      return res.status(409).json({ message: "Category already existed (duplilcate data)" })
-    }
-    const Add_Category = await Category_Model.create({
-      Categories_name: req.body.Categories_name,
-      Brand_Name: req.body.Brand_Name
-    })
-    if (!Add_Category) {
-      return res.status(400).json({
-        message: "Category not added",
-      });
-    }
-    console.log("Categories Name", req.body.Categories_name)
+      const { Categories_name, Brand_Name, categoryType } = req.body;
+        console.log("Received Data:", { Categories_name, Brand_Name, categoryType });
+        // Check only duplicate Brand Name
+        console.log("Step 1: Finding duplicate brand");
 
-    console.log("Brand Name", req.body.Brand_Name)
+        // const GetData = await Category_Model.findOne({ Brand_Name });
 
-    return res.status(201).json({
-      message: "Category added successfully",
-      data: Add_Category
-    });
-  } catch (error) {
-    return res.status(500).json({
-      message: "Internal Server Error",
-      error: error.message
-    });
-  }
+        console.log("Step 2: Duplicate check completed");
+
+        // if (GetData) {
+          // return res.status(409).json({
+            // message: "Brand already exists (duplicate data)",
+          // });
+        // }
+
+        console.log("Step 3: Creating category");
+
+        const Add_Category = await Category_Model.create({
+          Categories_name,
+          categoryType,
+          Brand_Name,
+        });
+
+        console.log("Step 4: Category saved:", Add_Category);
+
+        if (!Add_Category) {
+          return res.status(400).json({
+            message: "Category not added",
+          });
+        }
+
+        return res.status(201).json({
+          message: "Category added successfully",
+          data: Add_Category,
+        });
+
+      } catch (error) {
+        console.error("Category Insert Error:", error.message);
+
+        return res.status(500).json({
+          message: "Internal Server Error",
+          error: error.message,
+        });
+      }
 }
 
 const Controller_category_ReadData = async (req, res) => {
@@ -51,11 +67,11 @@ const Controller_category_ReadData = async (req, res) => {
 const Controller_category_UpdateData = async (req, res) => {
   try {
     const { id } = req.params;
-    const { Categories_name, Brand_Name } = req.body;
+    const { Categories_name, Brand_Name,categoryType   } = req.body;
 
     const updatedCategory = await Category_Model.findByIdAndUpdate(
       id,
-      { Categories_name, Brand_Name },
+      { Categories_name, Brand_Name,categoryType, },
       { new: true, runValidators: true }
     );
 

@@ -1,10 +1,13 @@
 const Joi = require('joi')
 
 const Validation_category = (req, res, next) => {
-  const { Categories_name, Brand_Name } = req.body
+  const { Categories_name, Brand_Name, categoryType } = req.body
   const schemas = Joi.object({
-    Categories_name: Joi.string().min(3).max(40).required().trim(),
-    Brand_Name: Joi.string().min(3).max(40).required().trim()
+    Categories_name: Joi.string().min(2).max(40).required().trim(),
+    Brand_Name: Joi.string().min(2).max(40).required().trim(),
+    categoryType: Joi.string()
+      .valid('clothing', 'footwear', 'other')
+      .required()
   })
   const { error } = schemas.validate(req.body)
   if (error) {

@@ -7,7 +7,7 @@ const mongoose = require("mongoose");
 const productId = require("../Database_Models/product")
 const router = express.Router();
 
-router.post("/cart", Admin_Middleware, validateCartData, Add_Cart_Controller);
+router.post("/cart", validateCartData, Add_Cart_Controller);
 
 router.get("/cart/:userId", async (req, res) => {
     try {
@@ -23,7 +23,7 @@ router.get("/cart/:userId", async (req, res) => {
 
         const cart = await CartSchema.findOne({ userId })
             .populate("items.productId");
-
+        console.log("Cart : ", cart);
         if (!cart) {
             return res.status(404).json({
                 success: false,

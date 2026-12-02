@@ -14,10 +14,10 @@ router.post('/add', validations_products, Admin_Middleware, addProduct)
 // 201 - Product added successfully
 // 500 - Failed to add product
 
-router.get('/Get_Products', Admin_Middleware, getAll_Products)
+router.get('/Get_Products', getAll_Products)
 
 const { getIndividual_Products } = require('./Products_Controller')
-router.get('/Get_Products/:id', Admin_Middleware, getIndividual_Products)
+router.get('/Get_Products/:id', getIndividual_Products)
 
 const { Get_Watchlist_Products } = require('./Products_Controller')
 router.post('/Get_Watchlist_Products', Get_Watchlist_Products)

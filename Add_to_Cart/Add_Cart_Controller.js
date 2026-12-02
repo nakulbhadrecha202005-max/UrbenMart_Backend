@@ -1,14 +1,16 @@
 const Cart = require("./Add_Cart_model")
 const Add_Cart_Controller = async (req, res) => {
     try {
-        const { userId, productId, quantity = 1 } = req.body;
+        const { userId, productId, quantity = 1, size = null } = req.body;
+        const normalizedSize =
+            typeof size === "string" && size.trim() ? size.trim() : null;
 
         let cart = await Cart.findOne({ userId });
 
         if (!cart) {
             cart = new Cart({
                 userId,
-                items: [{ productId, quantity }],
+                items: [{ productId, quantity, size: normalizedSize }],
             });
         } else {
             const item = cart.items.find(
@@ -17,8 +19,11 @@ const Add_Cart_Controller = async (req, res) => {
 
             if (item) {
                 item.quantity += quantity;
+                if (normalizedSize) {
+                    item.size = normalizedSize;
+                }
             } else {
-                cart.items.push({ productId, quantity });
+                cart.items.push({ productId, quantity, size: normalizedSize });
             }
         }
 

@@ -47,6 +47,25 @@ function requireAdmin(req, res, next) {
     next();
 }
 
+function isSizeRequiredProduct(productDoc) {
+    if (!productDoc) return false;
+    if (Array.isArray(productDoc.sizes) && productDoc.sizes.length > 0) return true;
+    const categoryLower = productDoc.category ? productDoc.category.toLowerCase().trim() : "";
+    return (
+        categoryLower === "cloths" ||
+        categoryLower === "clothes" ||
+        categoryLower === "clothing" ||
+        categoryLower === "fashion" ||
+        categoryLower === "apparel" ||
+        categoryLower === "footware" ||
+        categoryLower === "footwear" ||
+        categoryLower.includes("cloth") ||
+        categoryLower.includes("fashion") ||
+        categoryLower.includes("apparel") ||
+        categoryLower.includes("footw")
+    );
+}
+
 const Attach_Authenticated_User = (req, res, next) => {
     if (!req.user?._id || !req.user?.email) {
         return res.status(401).json({
@@ -92,15 +111,7 @@ router.post(
 
             // Verify size requirement based on product category
             const productDoc = await Product.findById(productId);
-            const categoryLower = productDoc?.category ? productDoc.category.toLowerCase().trim() : "";
-            const isSizeCategory =
-                categoryLower === "cloths" ||
-                categoryLower === "clothes" ||
-                categoryLower === "clothing" ||
-                categoryLower === "footware" ||
-                categoryLower === "footwear" ||
-                categoryLower.includes("cloth") ||
-                categoryLower.includes("footw");
+            const isSizeCategory = isSizeRequiredProduct(productDoc);
 
             if (isSizeCategory && (!size || !String(size).trim())) {
                 return res.status(400).json({
@@ -368,7 +379,12 @@ router.post(
     Attach_Authenticated_User,
     async (req, res) => {
         try {
-            const { productId, quantity } = req.body;
+            const {
+                productId,
+                quantity,
+                totalAmount: customTotalAmount,
+                isCartCheckout,
+            } = req.body;
 
             console.log("Received Order Data:", req.body);
 
@@ -407,18 +423,26 @@ router.post(
                     : product.price;
 
             const totalAmount = price * parsedQuantity;
+            const parsedCustomTotal = Number(customTotalAmount);
+            const useCustomTotal =
+                (Boolean(isCartCheckout) || customTotalAmount !== undefined) &&
+                Number.isFinite(parsedCustomTotal) &&
+                parsedCustomTotal > 0;
+            const finalTotalAmount = useCustomTotal ? parsedCustomTotal : totalAmount;
+
             const razorpay = new Razorpay({
                 key_id: "rzp_test_TuYz1KFMlFyQPa",
                 key_secret: "jamUSvUBpFYKzYED36DJSH6B",
             });
             const razorpayOrder = await razorpay.orders.create({
-                amount: Math.round(totalAmount * 100),
+                amount: Math.round(finalTotalAmount * 100),
                 currency: "INR",
                 receipt: crypto.randomBytes(10).toString("hex"),
                 notes: {
                     userId: req.user._id.toString(),
                     productId: product._id.toString(),
                     quantity: parsedQuantity.toString(),
+                    isCartCheckout: isCartCheckout || useCustomTotal ? "true" : "false",
                 },
             });
 
@@ -519,10 +543,13 @@ router.post(
                 });
             }
 
-            // 5. Verify product and quantity
+            const isCartCheckout = razorpayOrder.notes?.isCartCheckout === "true";
+
+            // 5. Verify product and quantity (single-product checkout)
             if (
-                razorpayOrder.notes?.productId !== productId ||
-                Number(razorpayOrder.notes?.quantity) !== quantity
+                !isCartCheckout &&
+                (razorpayOrder.notes?.productId !== productId ||
+                Number(razorpayOrder.notes?.quantity) !== quantity)
             ) {
                 return res.status(400).json({
                     success: false,
@@ -548,7 +575,17 @@ router.post(
             const expectedAmount = Math.round(totalAmount * 100);
 
             // 6. Verify amount
-            if (
+            if (isCartCheckout) {
+                if (
+                    razorpayOrder.amount !== payment.amount ||
+                    payment.amount < expectedAmount
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Payment amount mismatch",
+                    });
+                }
+            } else if (
                 razorpayOrder.amount !== expectedAmount ||
                 payment.amount !== expectedAmount
             ) {
@@ -559,9 +596,11 @@ router.post(
             }
 
             // 7. Prevent duplicate order insertion
-            const existingOrder = await Order.findOne({
-                razorpayPaymentId: razorpay_payment_id,
-            });
+            const existingOrder = await Order.findOne(
+                isCartCheckout
+                    ? { razorpayPaymentId: razorpay_payment_id, productId }
+                    : { razorpayPaymentId: razorpay_payment_id }
+            );
 
             if (existingOrder) {
                 return res.status(200).json({
@@ -572,16 +611,7 @@ router.post(
             }
 
             // Verify size requirement based on product category
-            const upiProductDoc = await Product.findById(productId);
-            const upiCategoryLower = upiProductDoc?.category ? upiProductDoc.category.toLowerCase().trim() : "";
-            const isUpiSizeCategory =
-                upiCategoryLower === "cloths" ||
-                upiCategoryLower === "clothes" ||
-                upiCategoryLower === "clothing" ||
-                upiCategoryLower === "footware" ||
-                upiCategoryLower === "footwear" ||
-                upiCategoryLower.includes("cloth") ||
-                upiCategoryLower.includes("footw");
+            const isUpiSizeCategory = isSizeRequiredProduct(product);
 
             if (isUpiSizeCategory && (!size || !String(size).trim())) {
                 return res.status(400).json({
